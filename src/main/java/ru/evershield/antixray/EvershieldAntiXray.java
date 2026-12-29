@@ -1,5 +1,17 @@
 package ru.evershield.antixray;
 
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
@@ -21,24 +33,6 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
-
-import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
 
 /**
  * EvershieldAntiXray — защита от X-Ray на движке Paper anti-xray: настраивает
@@ -111,8 +105,7 @@ public final class EvershieldAntiXray extends JavaPlugin implements Listener, Ta
 
   private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
 
-  private final Map<UUID, Deque<Long>> oreTimes = new HashMap<>();
-  private final Map<UUID, Long> lastAlert = new HashMap<>();
+  private final OreTracker oreTracker = new OreTracker();
 
   private int engineMode;
   private int maxBlockHeight;
@@ -286,7 +279,7 @@ public final class EvershieldAntiXray extends JavaPlugin implements Listener, Ta
             c(
                 ok
                     ? "§aAnti-Xray включён в файле Paper. §eПерезапусти сервер, чтобы изменения"
-                          + " применились."
+                        + " применились."
                     : "§cНе удалось изменить config/paper-world-defaults.yml."));
       }
       case "off" -> {
@@ -295,7 +288,7 @@ public final class EvershieldAntiXray extends JavaPlugin implements Listener, Ta
             c(
                 ok
                     ? "§cAnti-Xray выключен в файле Paper. §eПерезапусти сервер, чтобы изменения"
-                          + " применились."
+                        + " применились."
                     : "§cНе удалось изменить config/paper-world-defaults.yml."));
       }
       case "mode" -> {
@@ -331,7 +324,7 @@ public final class EvershieldAntiXray extends JavaPlugin implements Listener, Ta
             c(
                 ok
                     ? "§aПрименены рекомендуемые настройки anti-xray (режим 2, расширенные списки"
-                          + " руд). §eПерезапусти сервер."
+                        + " руд). §eПерезапусти сервер."
                     : "§cНе удалось обновить config/paper-world-defaults.yml."));
       }
       case "reload" -> {
@@ -418,10 +411,7 @@ public final class EvershieldAntiXray extends JavaPlugin implements Listener, Ta
     long now = System.currentTimeMillis();
     List<String> lines = new ArrayList<>();
     for (Player pl : Bukkit.getOnlinePlayers()) {
-      Deque<Long> q = oreTimes.get(pl.getUniqueId());
-      if (q == null) continue;
-      int cnt = 0;
-      for (long t : q) if (now - t <= alertWindowMs) cnt++;
+      int cnt = oreTracker.count(pl.getUniqueId(), now, alertWindowMs);
       if (cnt > 0) lines.add("§e" + pl.getName() + " §7— §f" + cnt + " §7ценных руд");
     }
     if (lines.isEmpty()) {
@@ -596,14 +586,10 @@ public final class EvershieldAntiXray extends JavaPlugin implements Listener, Ta
     if (p.getGameMode() == GameMode.CREATIVE) return;
     if (!VALUABLE.contains(e.getBlock().getType())) return;
     long now = System.currentTimeMillis();
-    Deque<Long> q = oreTimes.computeIfAbsent(p.getUniqueId(), k -> new ArrayDeque<>());
-    q.addLast(now);
-    while (!q.isEmpty() && now - q.peekFirst() > alertWindowMs) q.pollFirst();
-    int count = q.size();
-    if (count < alertThreshold) return;
-    long last = lastAlert.getOrDefault(p.getUniqueId(), 0L);
-    if (now - last < alertCooldownMs) return;
-    lastAlert.put(p.getUniqueId(), now);
+    if (!oreTracker.record(p.getUniqueId(), now, alertWindowMs, alertThreshold, alertCooldownMs)) {
+      return;
+    }
+    int count = oreTracker.count(p.getUniqueId(), now, alertWindowMs);
     Location l = e.getBlock().getLocation();
     int mins = (int) (alertWindowMs / 60000);
     String alert =
