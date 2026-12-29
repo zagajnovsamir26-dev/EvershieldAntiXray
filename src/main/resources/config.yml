@@ -1,0 +1,64 @@
+# EvershieldAntiXray — настройки защиты от X-Ray (движок Paper anti-xray)
+
+# Режим движка Paper: 1 — лёгкий, 2 — рекомендуемый, 3 — максимальный
+engine-mode: 2
+
+# Скрывать руды под лавой и в тёмных пещерах
+lava-obscures: true
+
+# Максимальная высота, на которой работают скрытые блоки
+max-block-height: 64
+
+# Радиус обновления блоков при добыче (0–4)
+update-radius: 2
+
+# true — игроки с правом paper.antixray.bypass не проверяются
+use-permission: false
+
+# Скрываемые руды и контейнеры
+hidden-blocks:
+- copper_ore
+- deepslate_copper_ore
+- raw_copper_block
+- gold_ore
+- deepslate_gold_ore
+- iron_ore
+- deepslate_iron_ore
+- raw_iron_block
+- coal_ore
+- deepslate_coal_ore
+- lapis_ore
+- deepslate_lapis_ore
+- mossy_cobblestone
+- obsidian
+- chest
+- diamond_ore
+- deepslate_diamond_ore
+- redstone_ore
+- deepslate_redstone_ore
+- clay
+- emerald_ore
+- deepslate_emerald_ore
+- ender_chest
+- ancient_debris
+- nether_gold_ore
+- nether_quartz_ore
+
+# Блоки-заменители, которые видит клиент вместо скрытых руд
+replacement-blocks:
+- stone
+- deepslate
+- tuff
+- andesite
+- granite
+- diorite
+- dirt
+- gravel
+- netherrack
+
+# Обнаружение подозрительной добычи ценных руд
+alerts:
+  enabled: true
+  ore-threshold: 25
+  window-minutes: 10
+  cooldown-minutes: 5

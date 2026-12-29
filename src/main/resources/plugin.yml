@@ -1,0 +1,19 @@
+name: EvershieldAntiXray
+version: 1.0.0
+main: ru.evershield.antixray.EvershieldAntiXray
+api-version: '1.21'
+authors: [Evershield]
+description: Защита от X-Ray на движке Paper anti-xray — автонастройка, русское меню /ax menu и оповещения
+commands:
+  antixray:
+    description: Управление защитой от X-Ray
+    usage: /antixray menu
+    aliases: [ax]
+    permission: evershield.antixray.admin
+permissions:
+  evershield.antixray.admin:
+    description: Доступ к управлению анти-XRay
+    default: op
+  evershield.antixray.alerts:
+    description: Получать оповещения о подозрительной добыче руд
+    default: op
